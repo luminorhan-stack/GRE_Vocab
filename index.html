@@ -621,6 +621,35 @@
                         </div>
                     </div>
 
+                    <!-- Ebbinghaus Plan Quick Summary Banner on Home -->
+                    <div v-if="ebPlan && ebTodayView" @click="tab = 'plan'"
+                         class="bg-white dark:bg-[#161926] p-4 sm:p-5 rounded-[2rem] shadow-sm border border-brand-200/80 dark:border-brand-800/60 hover:border-brand-400 transition cursor-pointer flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300">🗓️ 艾宾浩斯计划表 · 第 {{ Math.max(1, ebTodayDayNum) }} 天</span>
+                                <span class="text-[11px] font-bold text-slate-400 truncate">{{ ebScopeLabel(ebPlan.scopeId) }}</span>
+                            </div>
+                            <p v-if="ebTodayView.newUndone.length || ebTodayView.revUndone.length" class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mt-1.5">
+                                今日剩余：新词 <span class="text-brand-600 dark:text-brand-400 font-black">{{ ebTodayView.newUndone.length }}</span> 词 · 曲线复习 <span class="text-amber-500 font-black">{{ ebTodayView.revUndone.length }}</span> 词
+                            </p>
+                            <p v-else class="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1.5">
+                                🎉 今日艾宾浩斯计划已全部打卡完成！点击查看完整计划表
+                            </p>
+                        </div>
+                        <span class="px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-300 text-xs font-black shrink-0">查看计划 →</span>
+                    </div>
+                    <div v-else @click="tab = 'plan'; openEbPlanForm()"
+                         class="bg-white dark:bg-[#161926] p-4 rounded-[2rem] shadow-sm border border-dashed border-brand-300 dark:border-brand-700 hover:bg-brand-50/40 dark:hover:bg-brand-900/15 transition cursor-pointer flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="text-2xl shrink-0">🗓️</span>
+                            <div class="min-w-0">
+                                <div class="text-sm font-black text-slate-800 dark:text-white">开启艾宾浩斯完整背词计划表</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">按 0 / 1 / 2 / 4 / 7 / 15 / 30 天科学排期，自动生成每日新词与 6 轮复习日程表</div>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-black shrink-0">创建计划</span>
+                    </div>
+
                     <!-- Grouped Word Lists by Frequency Tier -->
                     <div v-for="group in unitGroups" :key="group.title" class="bg-white dark:bg-[#161926] rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden">
                         <div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
@@ -654,6 +683,325 @@
                             </div>
                         </div>
                     </div>
+                </section>
+
+                <!-- TAB: EBBINGHAUS FULL STUDY PLAN -->
+                <section v-if="tab === 'plan'" class="space-y-5 animate-pop">
+                    <!-- No plan created yet -->
+                    <div v-if="!ebPlan && !ebPlanEditing" class="bg-white dark:bg-[#161926] rounded-[2.2rem] p-8 shadow-sm border border-slate-100 dark:border-slate-800 text-center max-w-xl mx-auto">
+                        <div class="text-5xl mb-3">🗓️</div>
+                        <h2 class="text-2xl font-black text-slate-800 dark:text-white mb-2">GRE 艾宾浩斯完整背词计划</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mb-6">
+                            按经典记忆曲线 <span class="font-black text-brand-600 dark:text-brand-400">0 / 1 / 2 / 4 / 7 / 15 / 30 天</span> 自动排期，<br>
+                            每天自动生成新词任务 + 6 轮到期复习链，并提供全程日程总览表与 CSV 导出打印。
+                        </p>
+                        <button @click="openEbPlanForm"
+                                class="w-full py-4 bg-gradient-to-r from-brand-600 to-indigo-600 text-white rounded-2xl font-black shadow-lg shadow-brand-500/25 hover:brightness-110 active:scale-[0.99] transition">
+                            ＋ 创建我的 GRE 背词计划表
+                        </button>
+                    </div>
+
+                    <!-- Plan Create / Edit Form -->
+                    <div v-if="ebPlanEditing" class="bg-white dark:bg-[#161926] rounded-[2.2rem] p-6 sm:p-7 shadow-sm border border-slate-100 dark:border-slate-800 space-y-5 max-w-xl mx-auto">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-black text-slate-800 dark:text-white">{{ ebPlan ? '✏️ 修改艾宾浩斯计划' : '🗓️ 创建艾宾浩斯背词计划' }}</h3>
+                            <span class="text-[11px] font-bold text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-900/30 px-2.5 py-1 rounded-full">6 轮抗遗忘曲线</span>
+                        </div>
+
+                        <div>
+                            <label class="text-xs font-black text-slate-400 uppercase tracking-wider block mb-2">1. 选择背诵范围</label>
+                            <select v-model="ebForm.scopeId"
+                                    class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-700 font-bold text-sm outline-none focus:border-brand-500">
+                                <option v-for="sc in ebScopeOptions" :key="sc.id" :value="sc.id">{{ sc.label }}（{{ sc.count }} 词）</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="text-xs font-black text-slate-400 uppercase tracking-wider block mb-2">2. 设定每日新词量</label>
+                            <div class="flex items-center gap-3">
+                                <input type="number" v-model.number="ebForm.perDay" min="5" max="200"
+                                       class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-700 text-center font-black text-2xl text-brand-600 dark:text-brand-400 outline-none focus:border-brand-500">
+                                <span class="text-xs font-black text-slate-400 shrink-0">词 / 天</span>
+                            </div>
+                            <div class="grid grid-cols-5 gap-2 mt-2.5">
+                                <button v-for="n in [20, 40, 60, 80, 100]" :key="n" type="button" @click="ebForm.perDay = n"
+                                        :class="['py-2 rounded-xl text-xs font-black border-2 transition',
+                                                 ebForm.perDay === n ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 text-slate-500']">
+                                    {{ n }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-xs font-black text-slate-400 uppercase tracking-wider block mb-2">3. 计划开始日期</label>
+                            <input type="date" v-model="ebForm.startDate"
+                                   class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-700 font-bold text-sm outline-none focus:border-brand-500">
+                        </div>
+
+                        <!-- Live Preview Box -->
+                        <div class="p-4 rounded-2xl bg-brand-50/70 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800/60 text-xs space-y-1">
+                            <div class="font-black text-brand-700 dark:text-brand-300">📊 计划排期预览</div>
+                            <div class="text-slate-600 dark:text-slate-300">
+                                共 <strong>{{ ebFormPreview.totalWords }}</strong> 词 · 新词学习期 <strong>{{ ebFormPreview.newDays }}</strong> 天（预计 <strong>{{ ebFormPreview.newEndDate }}</strong> 学完新词）
+                            </div>
+                            <div class="text-slate-500 dark:text-slate-400">
+                                含全部 6 轮复习链（+1/2/4/7/15/30 天）总周期 <strong>{{ ebFormPreview.newDays + 30 }}</strong> 天（至 {{ ebFormPreview.fullEndDate }}）
+                            </div>
+                        </div>
+
+                        <p v-if="ebFormError" class="text-xs text-rose-500 font-bold">{{ ebFormError }}</p>
+
+                        <div class="flex gap-3">
+                            <button @click="ebPlanEditing = false"
+                                    class="flex-1 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-black text-sm">
+                                取消
+                            </button>
+                            <button @click="saveEbPlanForm"
+                                    class="flex-1 py-3.5 rounded-2xl bg-brand-600 text-white font-black text-sm shadow-lg shadow-brand-500/25 hover:bg-brand-700 transition">
+                                保存并生成计划表
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Active Plan Main View -->
+                    <template v-if="ebPlan && !ebPlanEditing">
+                        <!-- Plan Hero Banner -->
+                        <div class="rounded-[2.2rem] p-6 bg-gradient-to-br from-brand-700 via-brand-600 to-indigo-700 text-white shadow-xl shadow-brand-500/20 relative overflow-hidden">
+                            <div class="flex justify-between items-start gap-3 mb-4">
+                                <div>
+                                    <div class="text-[10px] font-black uppercase tracking-widest text-brand-200 mb-1">艾宾浩斯 6 轮抗遗忘计划 · 0/1/2/4/7/15/30 天</div>
+                                    <h2 class="text-xl font-black">{{ ebScopeLabel(ebPlan.scopeId) }}</h2>
+                                    <p class="text-xs text-brand-100 mt-1">
+                                        每日 {{ ebPlan.perDay }} 词 · 始于 {{ fmtDateCN(ebPlan.startDate) }} · 新词共 {{ ebPlanMeta.newDays }} 天 · 全程 {{ ebPlanMeta.newDays + 30 }} 天
+                                    </p>
+                                </div>
+                                <div class="flex gap-1.5 shrink-0">
+                                    <button @click="openEbPlanForm" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold transition">✏️ 修改</button>
+                                    <button @click="deleteEbPlan" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-rose-500/80 text-xs font-bold transition">🗑️</button>
+                                </div>
+                            </div>
+
+                            <!-- Plan Overall Progress Bar -->
+                            <div class="mb-4">
+                                <div class="flex justify-between text-[11px] font-bold text-brand-100 mb-1.5">
+                                    <span>新词已学 {{ ebPlanStats.learnedCount }} / {{ ebPlanMeta.totalWords }} 词（{{ ebPlanStats.learnedPct }}%）</span>
+                                    <span>走完6轮复习 {{ ebPlanStats.finishedChain }} 词</span>
+                                </div>
+                                <div class="h-2 bg-white/20 rounded-full overflow-hidden flex">
+                                    <div class="bg-emerald-400 h-full transition-all duration-500" :style="{ width: ebPlanStats.finishedPct + '%' }"></div>
+                                    <div class="bg-amber-300 h-full transition-all duration-500" :style="{ width: Math.max(0, ebPlanStats.learnedPct - ebPlanStats.finishedPct) + '%' }"></div>
+                                </div>
+                            </div>
+
+                            <!-- Today Quick Launch -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div class="p-3.5 rounded-2xl bg-white text-slate-800 flex items-center justify-between gap-2 shadow-md">
+                                    <div>
+                                        <div class="text-[10px] font-black text-slate-400 uppercase">今日新词待学</div>
+                                        <div class="text-2xl font-black text-brand-700 leading-tight">{{ ebTodayView.newUndone.length }} <span class="text-xs font-bold text-slate-400">/ {{ ebTodayView.tasks.newWords.length }}</span></div>
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <button @click="startEbSession('new', 'srs', ebTodayView.date)"
+                                                class="px-3 py-2 rounded-xl bg-brand-600 text-white text-xs font-black hover:bg-brand-700 transition">背诵</button>
+                                        <button @click="startEbSession('new', 'quiz', ebTodayView.date)"
+                                                class="px-2.5 py-2 rounded-xl bg-brand-50 text-brand-700 text-xs font-black hover:bg-brand-100 transition">测验</button>
+                                    </div>
+                                </div>
+                                <div class="p-3.5 rounded-2xl bg-white text-slate-800 flex items-center justify-between gap-2 shadow-md">
+                                    <div>
+                                        <div class="text-[10px] font-black text-slate-400 uppercase">今日曲线待复习</div>
+                                        <div class="text-2xl font-black text-amber-500 leading-tight">{{ ebTodayView.revUndone.length }} <span class="text-xs font-bold text-slate-400">/ {{ ebTodayView.tasks.reviews.length }}</span></div>
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <button @click="startEbSession('review', 'srs', ebTodayView.date)"
+                                                class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-black hover:bg-amber-600 transition">复习</button>
+                                        <button @click="startEbSession('review', 'quiz', ebTodayView.date)"
+                                                class="px-2.5 py-2 rounded-xl bg-amber-50 text-amber-700 text-xs font-black hover:bg-amber-100 transition">抽测</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- View Mode Switcher: Daily Detail vs Full Schedule Table -->
+                        <div class="flex items-center justify-between gap-2 bg-white dark:bg-[#161926] p-1.5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
+                            <button @click="ebSubView = 'table'"
+                                    :class="['flex-1 py-2.5 rounded-xl text-xs font-black transition',
+                                             ebSubView === 'table' ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-500 dark:text-slate-400']">
+                                📅 完整艾宾浩斯计划表
+                            </button>
+                            <button @click="ebSubView = 'daily'"
+                                    :class="['flex-1 py-2.5 rounded-xl text-xs font-black transition',
+                                             ebSubView === 'daily' ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-500 dark:text-slate-400']">
+                                📋 按日单词任务明细
+                            </button>
+                        </div>
+
+                        <!-- SUB-VIEW A: FULL EBBINGHAUS SCHEDULE TABLE -->
+                        <div v-if="ebSubView === 'table'" class="bg-white dark:bg-[#161926] rounded-[2rem] p-5 shadow-sm border border-slate-100 dark:border-slate-800 space-y-4">
+                            <div class="flex flex-wrap justify-between items-center gap-2">
+                                <div>
+                                    <h3 class="font-black text-slate-800 dark:text-white text-base">📅 完整艾宾浩斯记忆曲线计划表</h3>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">点击任意一天可查看当日单词明细与打卡；颜色标记：🟢已完成 · 🟠待完成 · ⚪未来排期</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label class="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 cursor-pointer">
+                                        <input type="checkbox" v-model="ebShowTailDays" class="accent-brand-600">
+                                        <span>含+30天复习尾期</span>
+                                    </label>
+                                    <button @click="exportEbScheduleCsv"
+                                            class="px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-xs font-black hover:bg-brand-100 transition">
+                                        📥 导出计划表 CSV
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto -mx-2 px-2">
+                                <table class="w-full text-left border-collapse min-w-[540px]">
+                                    <thead>
+                                        <tr class="border-b border-slate-200 dark:border-slate-700 text-[11px] font-black text-slate-400 uppercase">
+                                            <th class="py-2.5 px-2">天数 / 日期</th>
+                                            <th class="py-2.5 px-2">新学任务（Day 0）</th>
+                                            <th class="py-2.5 px-2">艾宾浩斯复习批次（+1 / 2 / 4 / 7 / 15 / 30 天）</th>
+                                            <th class="py-2.5 px-2 text-right">状态</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                                        <tr v-for="row in ebScheduleRows" :key="row.dayNum"
+                                            @click="jumpToEbDay(row.offsetFromToday)"
+                                            :class="['cursor-pointer transition hover:bg-brand-50/50 dark:hover:bg-brand-900/15',
+                                                     row.isToday ? 'bg-brand-50/80 dark:bg-brand-900/25' : '']">
+                                            <td class="py-3 px-2 whitespace-nowrap">
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="font-black text-slate-800 dark:text-white">Day {{ row.dayNum }}</span>
+                                                    <span v-if="row.isToday" class="px-1.5 py-0.5 rounded bg-brand-600 text-white text-[9px] font-black">今日</span>
+                                                </div>
+                                                <div class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ fmtDateCN(row.date) }} {{ weekdayCN(row.date) }}</div>
+                                            </td>
+                                            <td class="py-3 px-2">
+                                                <div v-if="row.newCount > 0">
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-black text-[11px]"
+                                                          :class="row.newDoneCount >= row.newCount ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : (row.isPastOrToday ? 'bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400')">
+                                                        新词 {{ row.newDoneCount }}/{{ row.newCount }}
+                                                    </span>
+                                                    <div class="text-[10px] text-slate-400 mt-1 truncate max-w-[150px]" :title="row.unitRange">{{ row.unitRange }}</div>
+                                                </div>
+                                                <span v-else class="text-[11px] text-slate-300 dark:text-slate-600 font-bold">纯复习巩固日</span>
+                                            </td>
+                                            <td class="py-3 px-2">
+                                                <div v-if="row.reviewBatches.length" class="flex flex-wrap gap-1">
+                                                    <span v-for="rb in row.reviewBatches" :key="rb.originDay + '-' + rb.stage"
+                                                          :title="'复习 Day ' + rb.originDay + ' 新词（第' + rb.stage + '轮 · +' + rb.offsetDays + '天）'"
+                                                          :class="['px-2 py-0.5 rounded-md text-[10px] font-black',
+                                                                   rb.status === 'done' ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' :
+                                                                   (rb.status === 'due' ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300' :
+                                                                    'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400')]">
+                                                        D{{ rb.originDay }}·R{{ rb.stage }}
+                                                    </span>
+                                                </div>
+                                                <span v-else class="text-[11px] text-slate-300 dark:text-slate-600">—</span>
+                                            </td>
+                                            <td class="py-3 px-2 text-right whitespace-nowrap">
+                                                <span v-if="row.dayStatus === 'done'" class="text-[11px] font-black text-emerald-600 dark:text-emerald-400">✓ 已完成</span>
+                                                <span v-else-if="row.dayStatus === 'active'" class="text-[11px] font-black text-amber-500">待打卡</span>
+                                                <span v-else class="text-[11px] font-bold text-slate-400">未到</span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- SUB-VIEW B: DAILY WORD TASK LIST -->
+                        <div v-if="ebSubView === 'daily'" class="bg-white dark:bg-[#161926] rounded-[2rem] p-5 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-800 space-y-5">
+                            <div class="flex flex-wrap justify-between items-center gap-3">
+                                <div>
+                                    <h3 class="font-black text-slate-800 dark:text-white text-base">📋 每日任务明细</h3>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">
+                                        {{ ebDayView.dayNum >= 1 ? '计划第 ' + ebDayView.dayNum + ' 天' : '计划开始前' }} · 点击 ✓ 可手动勾选/取消完成
+                                    </p>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button @click="ebDayOffset--" class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 font-black text-slate-500 hover:border-brand-400">‹</button>
+                                    <div class="text-center min-w-[96px]">
+                                        <div class="text-xs font-black text-slate-800 dark:text-white">{{ fmtDateCN(ebDayView.date) }}</div>
+                                        <div class="text-[10px] font-bold text-brand-500">{{ ebDayView.isToday ? '今天' : weekdayCN(ebDayView.date) }}</div>
+                                    </div>
+                                    <button @click="ebDayOffset++" class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 font-black text-slate-500 hover:border-brand-400">›</button>
+                                    <button v-if="!ebDayView.isToday" @click="ebDayOffset = 0" class="ml-1 px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-300 text-[11px] font-black">回今天</button>
+                                </div>
+                            </div>
+
+                            <div v-if="!ebDayView.tasks.newWords.length && !ebDayView.tasks.reviews.length" class="text-center py-12 text-slate-400 text-sm font-bold">
+                                该日暂无新词或到期复习安排（尚未开始或已全部走完复习链）
+                            </div>
+
+                            <template v-else>
+                                <!-- Daily New Words -->
+                                <div v-if="ebDayView.tasks.newWords.length" class="space-y-2.5">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-black text-brand-600 dark:text-brand-400">
+                                            📖 新词任务 · {{ ebDayView.newDone.length }} / {{ ebDayView.tasks.newWords.length }}
+                                        </span>
+                                        <div class="flex gap-1.5">
+                                            <button @click="startEbSession('new', 'srs', ebDayView.date)" class="px-2.5 py-1 rounded-lg bg-brand-600 text-white text-[11px] font-black">背诵未学</button>
+                                            <button @click="markAllDayNewDone(ebDayView.date, ebDayView.tasks.newWords)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold">全部打钩</button>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-1.5 max-h-80 overflow-y-auto no-scrollbar pr-1">
+                                        <div v-for="w in ebDayView.tasks.newWords" :key="'en-' + w.word"
+                                             :class="['p-3 rounded-2xl border flex items-center gap-2.5 transition',
+                                                      isEbNewDone(ebDayView.date, w.word) ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/70 dark:border-emerald-900/40' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800']">
+                                            <button @click="toggleEbNewTask(ebDayView.date, w.word)"
+                                                    :class="['w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-black shrink-0 transition',
+                                                             isEbNewDone(ebDayView.date, w.word) ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent']">
+                                                ✓
+                                            </button>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="font-black text-sm text-slate-800 dark:text-white">{{ w.word }}</span>
+                                                    <span class="text-[10px] font-bold text-slate-400">{{ w.unit }}</span>
+                                                </div>
+                                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ shortMeaning(w.meaning) }}</div>
+                                            </div>
+                                            <button @click="playAudio(w.word)" class="text-sm shrink-0 text-slate-400 hover:text-brand-600">🔊</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Daily Review Words -->
+                                <div v-if="ebDayView.tasks.reviews.length" class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-black text-amber-600 dark:text-amber-400">
+                                            🔁 曲线复习任务 · {{ ebDayView.revDone.length }} / {{ ebDayView.tasks.reviews.length }}
+                                        </span>
+                                        <div class="flex gap-1.5">
+                                            <button @click="startEbSession('review', 'srs', ebDayView.date)" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-black">开始复习</button>
+                                            <button @click="startEbSession('review', 'quiz', ebDayView.date)" class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-[11px] font-black">抽测</button>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-1.5 max-h-80 overflow-y-auto no-scrollbar pr-1">
+                                        <div v-for="r in ebDayView.tasks.reviews" :key="'er-' + r.word + '-' + r.stage"
+                                             :class="['p-3 rounded-2xl border flex items-center gap-2.5 transition',
+                                                      r.completed ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/70 dark:border-emerald-900/40' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800']">
+                                            <button @click="toggleEbReviewTask(r.word, r.stage)"
+                                                    :class="['w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-black shrink-0 transition',
+                                                             r.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent']">
+                                                ✓
+                                            </button>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span class="font-black text-sm text-slate-800 dark:text-white">{{ r.word }}</span>
+                                                    <span class="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-[9px] font-black">第{{ r.stage }}轮 (+{{ EB_INTERVALS[r.stage] }}天)</span>
+                                                </div>
+                                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ shortMeaning(r.meaning) }}</div>
+                                            </div>
+                                            <button @click="playAudio(r.word)" class="text-sm shrink-0 text-slate-400 hover:text-brand-600">🔊</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
                 </section>
 
                 <!-- TAB 2: BROWSE & SEARCH & PEEK MODE -->
@@ -1120,10 +1468,12 @@
                              tab === t.id ? 'text-brand-600 dark:text-brand-300 bg-brand-50 dark:bg-brand-900/40 font-black' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200']">
                 <span class="text-lg leading-none">{{ t.icon }}</span>
                 <span class="text-[10px] font-bold mt-1">{{ t.label }}</span>
+                <span v-if="t.id === 'plan' && ebPlan && ebTodayView && (ebTodayView.newUndone.length + ebTodayView.revUndone.length) > 0"
+                      class="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-amber-500"></span>
                 <span v-if="t.id === 'home' && dueWordsList.length > 0"
-                      class="absolute top-1.5 right-3 w-2 h-2 rounded-full bg-amber-500"></span>
+                      class="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-emerald-500"></span>
                 <span v-if="t.id === 'notebook' && wrongs.length > 0"
-                      class="absolute top-1.5 right-3 w-2 h-2 rounded-full bg-rose-500"></span>
+                      class="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-rose-500"></span>
             </button>
         </nav>
 
@@ -1525,6 +1875,7 @@
                 const notebookSub = ref('wrongs');
                 const navTabs = [
                     { id: 'home', icon: '🎯', label: '学习' },
+                    { id: 'plan', icon: '🗓️', label: '计划' },
                     { id: 'browse', icon: '📖', label: '词表' },
                     { id: 'flash', icon: '🗂️', label: '闪卡' },
                     { id: 'quiz', icon: '⚡', label: '测验' },
@@ -1533,7 +1884,517 @@
 
                 function exitSession() {
                     activeSession.value = null;
+                    activePlanSession.value = null;
                     clearInterval(quizTimerHandle);
+                }
+
+                // ==================== EBBINGHAUS FULL STUDY PLAN ENGINE ====================
+                // Intervals (days): Day 0 (learn), +1, +2, +4, +7, +15, +30 (6 review rounds)
+                const EB_INTERVALS = [0, 1, 2, 4, 7, 15, 30];
+
+                function parseDateStr(s) {
+                    const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                    if (!m) return null;
+                    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                }
+                function fmtDateISO(d) {
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                }
+                function dateAddDays(dateStr, offset) {
+                    const d = parseDateStr(dateStr) || new Date();
+                    d.setDate(d.getDate() + offset);
+                    return fmtDateISO(d);
+                }
+                function daysDiff(startStr, endStr) {
+                    const a = parseDateStr(startStr), b = parseDateStr(endStr);
+                    if (!a || !b) return null;
+                    return Math.round((b.getTime() - a.getTime()) / DAY_MS);
+                }
+                function fmtDateCN(dateStr) {
+                    const d = parseDateStr(dateStr);
+                    if (!d) return dateStr || '';
+                    return `${d.getMonth() + 1}月${d.getDate()}日`;
+                }
+                function weekdayCN(dateStr) {
+                    const d = parseDateStr(dateStr);
+                    if (!d) return '';
+                    return '周' + ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+                }
+
+                const ebPlan = ref(JSON.parse(localStorage.getItem('gre_pro_plan_v2') || 'null'));
+                const ebProgress = ref(JSON.parse(localStorage.getItem('gre_pro_plan_progress_v2') || '{"days":{},"reviewCount":{}}'));
+                const ebPlanEditing = ref(false);
+                const ebFormError = ref('');
+                const ebSubView = ref('table'); // 'table' | 'daily'
+                const ebDayOffset = ref(0);
+                const ebShowTailDays = ref(false);
+                const activePlanSession = ref(null); // null | { kind: 'new'|'review', date: 'YYYY-MM-DD', stageMap: { wordLower: stage } }
+
+                const ebForm = ref({
+                    scopeId: 'core23',
+                    perDay: 40,
+                    startDate: todayKey(),
+                });
+
+                function saveEbPlan() {
+                    if (ebPlan.value) localStorage.setItem('gre_pro_plan_v2', JSON.stringify(ebPlan.value));
+                    else localStorage.removeItem('gre_pro_plan_v2');
+                }
+                function saveEbProgress() {
+                    localStorage.setItem('gre_pro_plan_progress_v2', JSON.stringify(ebProgress.value));
+                }
+
+                function getScopeWords(scopeId) {
+                    const units = sortedUnits.value;
+                    let targetUnits = [];
+                    if (scopeId === 'all') {
+                        targetUnits = units.filter(u => builtinUnits.includes(u));
+                    } else if (scopeId === 'core23') {
+                        targetUnits = units.filter(u => /^List\s+\d+/.test(u));
+                    } else if (scopeId === 'high') {
+                        targetUnits = units.filter(u => /^List\s+[1-9]\b/.test(u));
+                    } else if (scopeId === 'super') {
+                        targetUnits = units.filter(u => /^List\s+[12]\b/.test(u));
+                    } else if (scopeId && scopeId.startsWith('custom:')) {
+                        const cu = scopeId.slice(7);
+                        if (allData.value[cu]) targetUnits = [cu];
+                    }
+                    const out = [];
+                    const seen = new Set();
+                    targetUnits.forEach(u => {
+                        (allData.value[u] || []).forEach(item => {
+                            const k = item.word.toLowerCase();
+                            if (!seen.has(k)) {
+                                seen.add(k);
+                                out.push(item);
+                            }
+                        });
+                    });
+                    return out;
+                }
+
+                const ebScopeOptions = computed(() => {
+                    const opts = [
+                        { id: 'all', label: '全书完整词库（List 1–23 + 附录）', count: getScopeWords('all').length },
+                        { id: 'core23', label: '核心正表（List 1–23）', count: getScopeWords('core23').length },
+                        { id: 'high', label: '超高频 + 高频提分主力（List 1–9）', count: getScopeWords('high').length },
+                        { id: 'super', label: '超高频考场必背（List 1–2）', count: getScopeWords('super').length },
+                    ];
+                    customUnitNames.value.forEach(cu => {
+                        opts.push({ id: 'custom:' + cu, label: '自定义：' + cu, count: getScopeWords('custom:' + cu).length });
+                    });
+                    return opts;
+                });
+
+                function ebScopeLabel(scopeId) {
+                    const found = ebScopeOptions.value.find(o => o.id === scopeId);
+                    return found ? found.label : 'GRE 高频核心词';
+                }
+
+                const ebFormPreview = computed(() => {
+                    const totalWords = getScopeWords(ebForm.value.scopeId).length;
+                    const per = Math.max(5, Math.min(200, parseInt(ebForm.value.perDay, 10) || 40));
+                    const newDays = Math.max(1, Math.ceil(totalWords / per));
+                    const start = parseDateStr(ebForm.value.startDate) ? ebForm.value.startDate : todayKey();
+                    return {
+                        totalWords,
+                        newDays,
+                        newEndDate: fmtDateCN(dateAddDays(start, newDays - 1)),
+                        fullEndDate: fmtDateCN(dateAddDays(start, newDays - 1 + 30)),
+                    };
+                });
+
+                function openEbPlanForm() {
+                    ebFormError.value = '';
+                    if (ebPlan.value) {
+                        ebForm.value = {
+                            scopeId: ebPlan.value.scopeId || 'core23',
+                            perDay: ebPlan.value.perDay || 40,
+                            startDate: ebPlan.value.startDate || todayKey(),
+                        };
+                    } else {
+                        ebForm.value = { scopeId: 'core23', perDay: 40, startDate: todayKey() };
+                    }
+                    ebPlanEditing.value = true;
+                }
+
+                function saveEbPlanForm() {
+                    const per = parseInt(ebForm.value.perDay, 10);
+                    if (!per || per < 5 || per > 200) {
+                        ebFormError.value = '每日新词量请设置在 5 – 200 之间';
+                        return;
+                    }
+                    if (!parseDateStr(ebForm.value.startDate)) {
+                        ebFormError.value = '请选择有效的开始日期';
+                        return;
+                    }
+                    ebPlan.value = {
+                        version: 1,
+                        scopeId: ebForm.value.scopeId,
+                        perDay: per,
+                        startDate: ebForm.value.startDate,
+                        updatedAt: new Date().toISOString(),
+                    };
+                    saveEbPlan();
+                    ebPlanEditing.value = false;
+                    ebDayOffset.value = 0;
+                    showToast('✅ 艾宾浩斯完整计划表已生成！');
+                }
+
+                function deleteEbPlan() {
+                    if (!confirm('确定删除当前艾宾浩斯背词计划并重置计划打卡进度吗？（不会删除单词的 SRS 掌握记录和错题本）')) return;
+                    ebPlan.value = null;
+                    ebProgress.value = { days: {}, reviewCount: {} };
+                    saveEbPlan();
+                    saveEbProgress();
+                    ebPlanEditing.value = false;
+                    showToast('已删除背词计划');
+                }
+
+                const ebPlanWords = computed(() => ebPlan.value ? getScopeWords(ebPlan.value.scopeId) : []);
+
+                const ebPlanMeta = computed(() => {
+                    if (!ebPlan.value) return { totalWords: 0, newDays: 0 };
+                    const totalWords = ebPlanWords.value.length;
+                    const per = Math.max(1, parseInt(ebPlan.value.perDay, 10) || 40);
+                    return { totalWords, newDays: Math.max(1, Math.ceil(totalWords / per)) };
+                });
+
+                function isEbNewDone(dateStr, word) {
+                    const k = (word || '').toLowerCase();
+                    const days = ebProgress.value.days || {};
+                    return !!(days[dateStr] && days[dateStr].done && days[dateStr].done[k]);
+                }
+
+                function markEbNewDone(dateStr, word, val = true) {
+                    const k = (word || '').toLowerCase();
+                    if (!ebProgress.value.days) ebProgress.value.days = {};
+                    if (!ebProgress.value.days[dateStr]) ebProgress.value.days[dateStr] = { done: {} };
+                    if (!ebProgress.value.days[dateStr].done) ebProgress.value.days[dateStr].done = {};
+                    if (val) ebProgress.value.days[dateStr].done[k] = true;
+                    else delete ebProgress.value.days[dateStr].done[k];
+                    saveEbProgress();
+                }
+
+                function markEbReviewDone(word, stage) {
+                    const k = (word || '').toLowerCase();
+                    if (!ebProgress.value.reviewCount) ebProgress.value.reviewCount = {};
+                    const cur = ebProgress.value.reviewCount[k] || 0;
+                    if (stage > cur) {
+                        ebProgress.value.reviewCount[k] = stage;
+                        saveEbProgress();
+                    }
+                    // Completing all 6 Ebbinghaus review rounds auto-promotes word to mastered
+                    if ((ebProgress.value.reviewCount[k] || 0) >= EB_INTERVALS.length - 1) {
+                        const s = getSrs(word);
+                        if (s.status !== 'mastered') {
+                            srsMap.value[k] = { ...s, reps: 5, interval: 30, due: Date.now() + 30 * DAY_MS, status: 'mastered', lastSeen: Date.now() };
+                            saveSrs();
+                        }
+                    }
+                }
+
+                function toggleEbNewTask(dateStr, word) {
+                    const nowDone = !isEbNewDone(dateStr, word);
+                    markEbNewDone(dateStr, word, nowDone);
+                    if (nowDone) recordDailyActivity(word);
+                }
+
+                function markAllDayNewDone(dateStr, wordsList) {
+                    wordsList.forEach(w => {
+                        markEbNewDone(dateStr, w.word, true);
+                        recordDailyActivity(w.word);
+                    });
+                    showToast(`已勾选 ${fmtDateCN(dateStr)} 全部 ${wordsList.length} 个新词！`);
+                }
+
+                function toggleEbReviewTask(word, stage) {
+                    const k = word.toLowerCase();
+                    if (!ebProgress.value.reviewCount) ebProgress.value.reviewCount = {};
+                    const cur = ebProgress.value.reviewCount[k] || 0;
+                    if (cur >= stage) {
+                        ebProgress.value.reviewCount[k] = stage - 1;
+                    } else {
+                        ebProgress.value.reviewCount[k] = stage;
+                        recordDailyActivity(word);
+                        if (stage >= EB_INTERVALS.length - 1) {
+                            const s = getSrs(word);
+                            srsMap.value[k] = { ...s, reps: 5, interval: 30, due: Date.now() + 30 * DAY_MS, status: 'mastered', lastSeen: Date.now() };
+                            saveSrs();
+                        }
+                    }
+                    saveEbProgress();
+                }
+
+                function computeEbTasksForDate(dateStr) {
+                    const result = { date: dateStr, newWords: [], reviews: [] };
+                    if (!ebPlan.value) return result;
+                    const words = ebPlanWords.value;
+                    const total = words.length;
+                    const per = Math.max(1, parseInt(ebPlan.value.perDay, 10) || 40);
+                    const diff = daysDiff(ebPlan.value.startDate, dateStr);
+                    if (diff === null || diff < 0) return result;
+
+                    // 1. New words for dateStr
+                    const start = diff * per;
+                    if (start < total) {
+                        const end = Math.min(start + per, total);
+                        for (let i = start; i < end; i++) result.newWords.push(words[i]);
+                    }
+
+                    // 2. Scheduled Ebbinghaus reviews for dateStr
+                    const days = ebProgress.value.days || {};
+                    const rcMap = ebProgress.value.reviewCount || {};
+                    const totalStages = EB_INTERVALS.length - 1; // 6 rounds
+                    const todayDiff = daysDiff(ebPlan.value.startDate, todayKey());
+                    const isPastOrToday = diff <= (todayDiff ?? 0);
+
+                    for (let st = 1; st <= totalStages; st++) {
+                        const originDayIdx = diff - EB_INTERVALS[st];
+                        if (originDayIdx < 0) continue;
+                        const s = originDayIdx * per;
+                        if (s >= total) continue;
+                        const e = Math.min(s + per, total);
+                        const originDate = dateAddDays(ebPlan.value.startDate, originDayIdx);
+                        const rec = days[originDate] || {};
+                        const done = rec.done || {};
+                        for (let i = s; i < e; i++) {
+                            const item = words[i];
+                            const k = item.word.toLowerCase();
+                            // For today/past: show words learned on originDay (or if reviewing future preview, show planned batch)
+                            if (isPastOrToday && !done[k]) continue;
+                            const rc = rcMap[k] || 0;
+                            result.reviews.push({
+                                ...item,
+                                stage: st,
+                                originDay: originDayIdx + 1,
+                                completed: rc >= st,
+                            });
+                        }
+                    }
+
+                    // Also include overdue uncompleted reviews from earlier days when viewing today
+                    if (dateStr === todayKey()) {
+                        const seenReviewKey = new Set(result.reviews.map(r => r.word.toLowerCase() + ':' + r.stage));
+                        for (let d = 0; d < diff; d++) {
+                            const s = d * per;
+                            if (s >= total) break;
+                            const e = Math.min(s + per, total);
+                            const originDate = dateAddDays(ebPlan.value.startDate, d);
+                            const done = ((days[originDate] || {}).done) || {};
+                            for (let i = s; i < e; i++) {
+                                const item = words[i];
+                                const k = item.word.toLowerCase();
+                                if (!done[k]) continue;
+                                const rc = rcMap[k] || 0;
+                                if (rc >= totalStages) continue;
+                                for (let st = rc + 1; st <= totalStages; st++) {
+                                    if (d + EB_INTERVALS[st] < diff) {
+                                        const rk = k + ':' + st;
+                                        if (!seenReviewKey.has(rk)) {
+                                            seenReviewKey.add(rk);
+                                            result.reviews.push({
+                                                ...item,
+                                                stage: st,
+                                                originDay: d + 1,
+                                                completed: false,
+                                                overdue: true,
+                                            });
+                                        }
+                                        break; // only show next pending stage per word
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    return result;
+                }
+
+                function buildEbDayView(offset) {
+                    const dateStr = dateAddDays(todayKey(), offset);
+                    const tasks = computeEbTasksForDate(dateStr);
+                    const diff = ebPlan.value ? daysDiff(ebPlan.value.startDate, dateStr) : null;
+                    return {
+                        date: dateStr,
+                        isToday: offset === 0,
+                        dayNum: diff !== null ? diff + 1 : 0,
+                        tasks,
+                        newDone: tasks.newWords.filter(w => isEbNewDone(dateStr, w.word)),
+                        newUndone: tasks.newWords.filter(w => !isEbNewDone(dateStr, w.word)),
+                        revDone: tasks.reviews.filter(r => r.completed),
+                        revUndone: tasks.reviews.filter(r => !r.completed),
+                    };
+                }
+
+                const ebTodayView = computed(() => ebPlan.value ? buildEbDayView(0) : null);
+                const ebDayView = computed(() => ebPlan.value ? buildEbDayView(ebDayOffset.value) : buildEbDayView(0));
+                const ebTodayDayNum = computed(() => {
+                    if (!ebPlan.value) return 0;
+                    const diff = daysDiff(ebPlan.value.startDate, todayKey());
+                    return diff !== null ? diff + 1 : 0;
+                });
+
+                const ebPlanStats = computed(() => {
+                    if (!ebPlan.value) return { learnedCount: 0, learnedPct: 0, finishedChain: 0, finishedPct: 0 };
+                    const words = ebPlanWords.value;
+                    const total = Math.max(1, words.length);
+                    const learnedSet = new Set();
+                    Object.values(ebProgress.value.days || {}).forEach(rec => {
+                        Object.keys((rec && rec.done) || {}).forEach(k => learnedSet.add(k));
+                    });
+                    const rcMap = ebProgress.value.reviewCount || {};
+                    const totalStages = EB_INTERVALS.length - 1;
+                    let learnedCount = 0, finishedChain = 0;
+                    words.forEach(w => {
+                        const k = w.word.toLowerCase();
+                        if (learnedSet.has(k)) learnedCount++;
+                        if ((rcMap[k] || 0) >= totalStages) finishedChain++;
+                    });
+                    return {
+                        learnedCount,
+                        learnedPct: Math.round((learnedCount / total) * 100),
+                        finishedChain,
+                        finishedPct: Math.round((finishedChain / total) * 100),
+                    };
+                });
+
+                // Full Schedule Table rows (Day 1..newDays or Day 1..newDays+30)
+                const ebScheduleRows = computed(() => {
+                    if (!ebPlan.value) return [];
+                    const words = ebPlanWords.value;
+                    const total = words.length;
+                    const per = Math.max(1, parseInt(ebPlan.value.perDay, 10) || 40);
+                    const newDays = ebPlanMeta.value.newDays;
+                    const totalDaysToShow = ebShowTailDays.value ? (newDays + 30) : newDays;
+                    const today = todayKey();
+                    const days = ebProgress.value.days || {};
+                    const rcMap = ebProgress.value.reviewCount || {};
+                    const rows = [];
+
+                    for (let d = 0; d < totalDaysToShow; d++) {
+                        const dateStr = dateAddDays(ebPlan.value.startDate, d);
+                        const offsetFromToday = daysDiff(today, dateStr) || 0;
+                        const isToday = dateStr === today;
+                        const isPastOrToday = offsetFromToday <= 0;
+
+                        // New words batch
+                        const s = d * per;
+                        const e = Math.min(s + per, total);
+                        const newSlice = s < total ? words.slice(s, e) : [];
+                        const newCount = newSlice.length;
+                        const dayDoneMap = ((days[dateStr] || {}).done) || {};
+                        let newDoneCount = 0;
+                        newSlice.forEach(w => { if (dayDoneMap[w.word.toLowerCase()]) newDoneCount++; });
+
+                        let unitRange = '';
+                        if (newSlice.length) {
+                            const uFirst = newSlice[0].unit, uLast = newSlice[newSlice.length - 1].unit;
+                            unitRange = uFirst === uLast ? uFirst : `${uFirst} ~ ${uLast}`;
+                        }
+
+                        // Review batches scheduled on Day (d+1)
+                        const reviewBatches = [];
+                        for (let st = 1; st < EB_INTERVALS.length; st++) {
+                            const originIdx = d - EB_INTERVALS[st];
+                            if (originIdx < 0 || originIdx >= newDays) continue;
+                            const os = originIdx * per;
+                            const oe = Math.min(os + per, total);
+                            const originSlice = words.slice(os, oe);
+                            let doneCnt = 0;
+                            originSlice.forEach(w => { if ((rcMap[w.word.toLowerCase()] || 0) >= st) doneCnt++; });
+                            let status = 'future';
+                            if (doneCnt >= originSlice.length && originSlice.length > 0) status = 'done';
+                            else if (isPastOrToday) status = 'due';
+                            reviewBatches.push({
+                                originDay: originIdx + 1,
+                                stage: st,
+                                offsetDays: EB_INTERVALS[st],
+                                doneCnt,
+                                totalCnt: originSlice.length,
+                                status,
+                            });
+                        }
+
+                        const allNewDone = newCount === 0 || newDoneCount >= newCount;
+                        const allRevDone = reviewBatches.every(rb => rb.status === 'done');
+                        let dayStatus = 'future';
+                        if (allNewDone && allRevDone && (newCount > 0 || reviewBatches.length > 0)) dayStatus = 'done';
+                        else if (isPastOrToday) dayStatus = 'active';
+
+                        rows.push({
+                            dayNum: d + 1,
+                            date: dateStr,
+                            offsetFromToday,
+                            isToday,
+                            isPastOrToday,
+                            newCount,
+                            newDoneCount,
+                            unitRange,
+                            reviewBatches,
+                            dayStatus,
+                        });
+                    }
+                    return rows;
+                });
+
+                function jumpToEbDay(offset) {
+                    ebDayOffset.value = offset;
+                    ebSubView.value = 'daily';
+                }
+
+                function startEbSession(kind, mode, dateStr) {
+                    const tasks = computeEbTasksForDate(dateStr);
+                    if (kind === 'new') {
+                        const undone = tasks.newWords.filter(w => !isEbNewDone(dateStr, w.word));
+                        const list = undone.length ? undone : tasks.newWords;
+                        if (!list.length) return showToast('该日没有新词任务');
+                        activePlanSession.value = { kind: 'new', date: dateStr, stageMap: {} };
+                        const title = `艾宾浩斯新词 · ${fmtDateCN(dateStr)}`;
+                        if (mode === 'quiz') startQuizFromWords(list, 'en2zh', title, true);
+                        else startSrsFromList(list, title, true);
+                    } else {
+                        const undone = tasks.reviews.filter(r => !r.completed);
+                        const list = undone.length ? undone : tasks.reviews;
+                        if (!list.length) return showToast('该日暂无到期曲线复习词（先学完新词后第 1 天开始出现复习）');
+                        const stageMap = {};
+                        list.forEach(r => {
+                            const k = r.word.toLowerCase();
+                            stageMap[k] = Math.max(stageMap[k] || 0, r.stage);
+                        });
+                        activePlanSession.value = { kind: 'review', date: dateStr, stageMap };
+                        const title = `艾宾浩斯曲线复习 · ${fmtDateCN(dateStr)}`;
+                        if (mode === 'quiz') startQuizFromWords(list, 'en2zh', title, true);
+                        else startSrsFromList(list, title, true);
+                    }
+                }
+
+                function syncPlanProgressOnWordPass(word) {
+                    if (!activePlanSession.value) return;
+                    const sess = activePlanSession.value;
+                    if (sess.kind === 'new') {
+                        markEbNewDone(sess.date, word, true);
+                    } else if (sess.kind === 'review') {
+                        const st = sess.stageMap[(word || '').toLowerCase()] || 1;
+                        markEbReviewDone(word, st);
+                    }
+                }
+
+                function exportEbScheduleCsv() {
+                    if (!ebPlan.value) return;
+                    const prevTail = ebShowTailDays.value;
+                    ebShowTailDays.value = true;
+                    const rows = ebScheduleRows.value;
+                    let csv = '\uFEFF天数,日期,星期,新词数,覆盖单元,艾宾浩斯复习批次(第X天·第Y轮),当日状态\n';
+                    rows.forEach(r => {
+                        const revStr = r.reviewBatches.map(b => `Day${b.originDay}(第${b.stage}轮/+${b.offsetDays}天)`).join(' ; ') || '无';
+                        const stText = r.dayStatus === 'done' ? '已完成' : (r.dayStatus === 'active' ? '待打卡' : '未到');
+                        const esc = v => `"${String(v || '').replace(/"/g, '""')}"`;
+                        csv += [esc('Day ' + r.dayNum), esc(r.date), esc(weekdayCN(r.date)), r.newCount, esc(r.unitRange || '纯复习日'), esc(revStr), esc(stText)].join(',') + '\n';
+                    });
+                    ebShowTailDays.value = prevTail;
+                    downloadBlob(csv, `Lumi_GRE_艾宾浩斯完整计划表_${ebPlan.value.startDate}.csv`, 'text/csv;charset=utf-8;');
+                    showToast('📥 完整艾宾浩斯计划表已导出 CSV！');
                 }
 
                 // ==================== SRS LEARN SESSION ====================
@@ -1546,8 +2407,9 @@
                 const srsSessionStats = ref({ initialTotal: 0, total: 0, completed: 0, good: 0, again: 0 });
                 const srsCurrent = computed(() => srsQueue.value[0] || null);
 
-                function startSrsFromList(list, title) {
+                function startSrsFromList(list, title, keepPlan = false) {
                     if (!list || !list.length) return showToast('当前没有可学习的单词');
+                    if (!keepPlan) activePlanSession.value = null;
                     srsOriginalList.value = [...list];
                     srsQueue.value = [...list];
                     srsTitle.value = title;
@@ -1595,6 +2457,7 @@
                     } else {
                         srsSessionStats.value.good++;
                         srsSessionStats.value.completed++;
+                        syncPlanProgressOnWordPass(cur.word);
                     }
                     srsRevealed.value = false;
                     srsHintLevel.value = 0;
@@ -1810,8 +2673,9 @@
                     startQuizFromWords(pool, selectedQuizMode.value, title);
                 }
 
-                function startQuizFromWords(words, mode, title) {
+                function startQuizFromWords(words, mode, title, keepPlan = false) {
                     if (!words.length) return showToast('没有可测验的单词');
+                    if (!keepPlan) activePlanSession.value = null;
                     quizMode.value = mode;
                     quizTitle.value = title;
                     quizList.value = [...words];
@@ -1898,6 +2762,7 @@
                     if (opt.isCorrect) {
                         quizCorrect.value++;
                         updateWordSrs(cur, 3);
+                        syncPlanProgressOnWordPass(cur.word);
                         if (quizTitle.value === '错题专项闯关') removeWrong(cur.word);
                         // Auto advance quickly when correct
                         setTimeout(() => {
@@ -1921,6 +2786,7 @@
                     if (spellIsCorrect.value) {
                         quizCorrect.value++;
                         updateWordSrs(cur, 3);
+                        syncPlanProgressOnWordPass(cur.word);
                         if (quizTitle.value === '错题专项闯关') removeWrong(cur.word);
                     } else {
                         quizMistakes.value.push(cur);
@@ -2043,6 +2909,8 @@
                         examLogs: examLogs.value,
                         customData: JSON.parse(localStorage.getItem('gre_custom_data') || '{}'),
                         dailyGoal: dailyGoal.value,
+                        ebPlan: ebPlan.value,
+                        ebProgress: ebProgress.value,
                     };
                     downloadBlob(JSON.stringify(payload, null, 2), `Lumi_GRE_Backup_${todayKey()}.json`, 'application/json');
                     showToast('已导出完整学习进度备份！');
@@ -2065,6 +2933,8 @@
                                 loadVocabData();
                             }
                             if (data.dailyGoal) { dailyGoal.value = data.dailyGoal; saveSettings(); }
+                            if (data.ebPlan !== undefined) { ebPlan.value = data.ebPlan; saveEbPlan(); }
+                            if (data.ebProgress) { ebProgress.value = data.ebProgress; saveEbProgress(); }
                             showToast('✅ 学习进度恢复成功！');
                         } catch {
                             alert('备份文件格式无效，请选择之前导出的 JSON 备份文件。');
@@ -2161,6 +3031,13 @@
                     spellInputEl, spellInput, spellHintShown, spellIsCorrect,
                     formatDuration, startUnitQuickQuiz, startCustomQuiz, startSpecialQuiz, startQuizFromWords,
                     makeClozeSentence, makeSpellHint, submitQuizMcq, submitSpelling, nextQuizQuestion, getQuizOptStyle,
+                    // Ebbinghaus Plan
+                    EB_INTERVALS, fmtDateCN, weekdayCN,
+                    ebPlan, ebProgress, ebPlanEditing, ebForm, ebFormError, ebSubView, ebDayOffset, ebShowTailDays,
+                    ebScopeOptions, ebScopeLabel, ebFormPreview, openEbPlanForm, saveEbPlanForm, deleteEbPlan,
+                    ebPlanMeta, ebPlanStats, ebTodayView, ebDayView, ebTodayDayNum, ebScheduleRows,
+                    isEbNewDone, toggleEbNewTask, markAllDayNewDone, toggleEbReviewTask,
+                    jumpToEbDay, startEbSession, exportEbScheduleCsv,
                     // Data
                     clearLogs, exportWrongs, downloadCsvTemplate, importCSV, deleteCustomUnit, exportBackup, importBackup
                 };
